@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     # '*' no expone sesiones, pero restringirlo reduce la superficie.
     cors_allow_origins: str = "*"
 
+    # Redes desde las que se confia en la cabecera con la IP real del cliente
+    # (CF-Connecting-IP o X-Forwarded-For). Vacio = no se confia en ninguna y
+    # la IP es la de la conexion, que es lo correcto sin proxy. Detras de
+    # cloudflared hay que poner la red interna de Docker (p. ej.
+    # 172.16.0.0/12): si no, todas las peticiones llegan con la IP del
+    # contenedor del tunel y el rate limiting las cuenta como una sola persona.
+    rate_limit_trusted_proxies: str = ""
+
     @property
     def is_production(self) -> bool:
         return self.agecare_env.strip().lower() in ("production", "produccion", "prod")

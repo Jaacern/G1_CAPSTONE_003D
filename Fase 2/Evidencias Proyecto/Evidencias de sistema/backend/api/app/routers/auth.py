@@ -643,16 +643,39 @@ async def refresh_token(request: Request, payload: RefreshIn, db: AsyncSession =
         raise error_cuenta_demo()
 
     # Rotación: revoca el actual y emite uno nuevo en la misma familia.
-    await db.execute(
-        text(
-            """
-            UPDATE refresh_tokens
-            SET revoked_at = now(), revoked_reason = 'rotated'
-            WHERE id = :id
-            """
-        ),
-        {"id": row["id"]},
-    )
+    #
+    # El "AND revoked_at IS NULL" cierra una carrera: dos peticiones con el
+    # mismo refresh que llegan juntas pasaban las dos el chequeo de arriba y
+    # las dos rotaban, dejando dos sesiones vivas a partir de un solo token
+    # (justo lo que la deteccion de reuso existe para impedir). Ahora solo una
+    # gana la fila; la otra se trata como reuso y anula la familia.
+    rotado = (
+        await db.execute(
+            text(
+                """
+                UPDATE refresh_tokens
+                SET revoked_at = now(), revoked_reason = 'rotated'
+                WHERE id = :id AND revoked_at IS NULL
+                RETURNING id
+                """
+            ),
+            {"id": row["id"]},
+        )
+    ).first()
+    if rotado is None:
+        await db.rollback()
+        await db.execute(
+            text(
+                """
+                UPDATE refresh_tokens
+                SET revoked_at = now(), revoked_reason = 'reuse_detected'
+                WHERE family_id = :fid AND revoked_at IS NULL
+                """
+            ),
+            {"fid": row["family_id"]},
+        )
+        await db.commit()
+        raise invalid
     access, new_refresh = await _issue_tokens(
         db, str(row["user_id"]), family_id=str(row["family_id"])
     )

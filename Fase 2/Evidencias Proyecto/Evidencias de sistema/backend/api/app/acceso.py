@@ -6,6 +6,7 @@ from sqlalchemy import text
 from starlette.requests import Request
 
 from app.db import SessionLocal
+from app.ratelimit import ip_para_registro
 
 VENTANA_MINUTOS = 5
 
@@ -130,7 +131,7 @@ async def registrar_acceso(*, patient_id: str, user_id: str, seccion: str,
     try:
         ip = ua = None
         if request is not None:
-            ip = request.client.host if request.client else None
+            ip = ip_para_registro(request)
             ua = (request.headers.get("user-agent") or "")[:300] or None
         async with SessionLocal() as s:
             await s.execute(

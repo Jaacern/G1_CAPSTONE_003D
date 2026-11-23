@@ -265,8 +265,8 @@ El proyecto sigue el **modelo de desarrollo en Cascada (Waterfall)**, elegido po
 | 📐 **Diseño del Sistema** | S4 – S6 | Arquitectura Azure, modelo ER en PostgreSQL, diagramas UML (clases, secuencia, casos de uso) |
 | ⚙️ **Implementación Backend e IA** | S7 – S11 | FastAPI, integración LLMs, OCR, simulador Wearable, API REST completa |
 | 📱 **Implementación Frontend** | S12 – S14 | Flutter apps (3 roles), módulo "Director Musical", integración con API |
-| 🧪 **Pruebas** | S15 – S16 | Unitarias, integración, rendimiento (p95 <500ms), seguridad (PyTest + Postman) |
-| 🚀 **Despliegue** | S17 – S18 | Docker, Azure Container Apps, Manual Técnico, presentación a comisión evaluadora |
+| 🧪 **Pruebas** | S15 – S16 | Unitarias (Flutter), integración contra PostgreSQL real y seguridad. Las de rendimiento (p95 <500ms) quedaron pendientes |
+| 🚀 **Despliegue** | S17 – S18 | Docker, Microsoft Azure (VM + Cloudflare Tunnel), Manual Técnico, presentación a comisión evaluadora |
 
 ---
 

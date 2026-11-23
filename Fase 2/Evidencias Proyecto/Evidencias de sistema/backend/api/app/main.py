@@ -197,6 +197,18 @@ async def _verificar_configuracion_segura() -> None:
 
     ensure_secure_jwt_secret()
 
+    # En produccion, avisar si quedaron cuentas con la clave publica de las
+    # semillas. No detiene el arranque: produccion.py ya les niega el acceso.
+    if _cfg.is_production:
+        try:
+            from app.db import engine
+            from app.produccion import avisar_cuentas_demo
+
+            async with engine.connect() as conn:
+                await avisar_cuentas_demo(conn)
+        except Exception as e:  # noqa: BLE001
+            print(f"[produccion] no se pudo revisar las cuentas demo: {e}")
+
 
 @app.exception_handler(RateLimitExceeded)
 async def _rate_limit_handler(request, exc):

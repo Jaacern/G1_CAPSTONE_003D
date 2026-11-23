@@ -538,7 +538,14 @@ async def login(request: Request, payload: LoginIn, db: AsyncSession = Depends(g
         )
     ).mappings().first()
 
-    if user is None or not verify_password(payload.password, user["password_hash"]):
+    # Se verifica SIEMPRE un hash bcrypt, exista o no la cuenta. Antes, un
+    # correo inexistente respondia al instante y uno existente tardaba lo que
+    # tarda bcrypt (~0,2 s): midiendo el tiempo se podia saber que correos
+    # estan registrados, aunque el mensaje fuera el mismo (auditoria de
+    # cierre, 2026-11).
+    hash_a_verificar = user["password_hash"] if user is not None else _HASH_SENUELO
+    clave_correcta = verify_password(payload.password, hash_a_verificar)
+    if user is None or not clave_correcta:
         raise ApiError(
             status_code=401,
             code="INVALID_CREDENTIALS",

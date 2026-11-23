@@ -118,7 +118,14 @@ window.onload = function() {
 </html>"""
 
 
+from app.config import get_settings as _get_settings  # noqa: E402
+
+_cfg = _get_settings()
+
 app = FastAPI(
+    # En produccion /openapi.json no se publica salvo AGECARE_EXPOSE_DOCS=true:
+    # es el mapa completo de la API para quien la quiera atacar.
+    openapi_url="/openapi.json" if _cfg.expose_docs else None,
     title="AgeCare API",
     version="0.1.0",
     description=(

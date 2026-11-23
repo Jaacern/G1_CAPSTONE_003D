@@ -374,19 +374,39 @@ async def chat_websocket(
         return
 
     # --- Autorización: miembro del círculo ---
+    #
+    # Las mismas reglas que get_current_user + get_patient_member aplican a
+    # cada endpoint HTTP. Antes aqui solo se miraba la membresia, y eso dejaba
+    # tres huecos que el HTTP si cerraba (auditoria de cierre, 2026-11):
+    #   - una cuenta desactivada o borrada seguia entrando mientras su token
+    #     de 30 minutos no venciera;
+    #   - un paciente dado de baja seguia teniendo chat;
+    #   - un medico sin habilitacion vigente (DOCTOR_NOT_VERIFIED en todo el
+    #     HTTP) leia y escribia el chat del circulo en tiempo real.
     from app.db import engine as _engine
-    async with _engine.connect() as conn:
-        miembro = (await conn.execute(
-            text(
-                """
-                SELECT role FROM patient_members
-                WHERE patient_id = CAST(:pid AS uuid)
-                  AND user_id    = CAST(:uid AS uuid)
-                  AND removed_at IS NULL
-                """
-            ),
-            {"pid": patient_id, "uid": user_id},
-        )).scalar()
+
+    try:
+        async with _engine.connect() as conn:
+            fila = (await conn.execute(
+                text(
+                    """
+                    SELECT pm.role, u.password_hash
+                    FROM patient_members pm
+                    JOIN users u    ON u.id = pm.user_id
+                    JOIN patients p ON p.id = pm.patient_id
+                    WHERE pm.patient_id = CAST(:pid AS uuid)
+                      AND pm.user_id    = CAST(:uid AS uuid)
+                      AND pm.removed_at IS NULL
+                      AND u.is_active = true
+                      AND u.deleted_at IS NULL
+                      AND p.deleted_at IS NULL
+                    """
+                ),
+                {"pid": patient_id, "uid": user_id},
+            )).mappings().first()
+            miembro = fila["role"] if fila else None
+    except Exception:  # noqa: BLE001  (un patient_id que no es uuid, p. ej.)
+        miembro = None
 
     if miembro is None:
         await websocket.close(code=4003)

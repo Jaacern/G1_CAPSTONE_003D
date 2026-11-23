@@ -180,10 +180,12 @@ G1_CAPSTONE_003D/
 │   ├── Evidencias Grupales/       ← entregables grupales de la Fase 1
 │   └── Evidencias Individuales/   ← autoevaluaciones y diarios por integrante
 └── Fase 2/
-    ├── Codigo/                    ← backend, base de datos, aplicación, panel y reloj
-    ├── Evidencias Grupales/       ← guía del estudiante y planilla de evaluación
-    ├── Evidencias Individuales/   ← autoevaluación del avance
-    └── Evidencias Proyecto/       ← documentos del avance y evidencias de cierre
+    ├── Evidencias Grupales/       ← guías del estudiante y planillas de evaluación
+    ├── Evidencias Individuales/   ← autoevaluaciones y diarios de reflexión
+    └── Evidencias Proyecto/
+        ├── Evidencias de documentación/  ← ERS, diseño, pruebas, modelo y esquemas SQL
+        ├── Evidencias de sistema/        ← backend, base de datos, aplicación, panel y reloj
+        └── Presentación Proyecto.pptx
 ```
 
 ---

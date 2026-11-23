@@ -796,7 +796,7 @@ async def password_recovery(
         await db.execute(
             text(
                 """
-                SELECT id, full_name FROM users
+                SELECT id, full_name, password_hash FROM users
                 WHERE lower(email) = lower(:email)
                   AND is_active = true
                   AND deleted_at IS NULL
@@ -808,6 +808,16 @@ async def password_recovery(
 
     if fila is None:
         # No existe la cuenta: responde 202 igualmente (anti-enumeración).
+        return Response(status_code=status.HTTP_202_ACCEPTED)
+
+    # En produccion, una cuenta de demostracion no se recupera por correo.
+    # Sus direcciones (@agecare.cl) no son buzones del equipo: si ese dominio
+    # recibe correo, quien lo controle podria definir una clave nueva y
+    # desbloquear, entre otras, la cuenta de personal del panel. La clave de
+    # esas cuentas se cambia por el panel o en la base. Se responde 202 igual
+    # que siempre, para no revelar cuales son demo.
+    if bloqueada_en_produccion(fila["password_hash"]):
+        print("[produccion] recuperacion de clave ignorada para una cuenta demo")
         return Response(status_code=status.HTTP_202_ACCEPTED)
 
     minutos = await _parametro_int(db, "password_reset_expire_minutes", 30)

@@ -27,6 +27,10 @@ DONDE SE APLICA
     - En cada peticion autenticada (deps.get_current_user): las sesiones que
       ya estaban abiertas antes de activar AGECARE_ENV tambien se cortan.
     - En el WebSocket del chat (chat.chat_websocket).
+    - En la recuperacion de clave (auth.password_recovery): no se envia el
+      codigo. Los correos de las semillas (@agecare.cl) no son buzones del
+      equipo; quien recibiera ese correo desbloquearia la cuenta. La clave de
+      una cuenta demo se cambia desde el panel o en la base.
     - Al arrancar la API: un aviso en el log con cuantas cuentas hay asi.
 
 En desarrollo (el valor por defecto) no cambia nada: las pruebas y la demo

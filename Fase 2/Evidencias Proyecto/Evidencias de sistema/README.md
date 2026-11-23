@@ -126,7 +126,7 @@ La descoordinación en el ecosistema de cuidado retarda la toma de decisiones cr
 | 👤 Integrante | 🛠️ Rol en el Proyecto | 💼 Perfil Técnico |
 |--------------|----------------------|------------------|
 | **Javier Cerna** | Tech Lead · Full Stack · IA · DevSecOps | Backend avanzado, hardware embebido, LLMs locales, CI/CD |
-| **Benjamín Camus** | Arquitecto de Datos · Data Engineering · Azure | DBA, modelado de datos, arquitectura híbrida PostgreSQL + NoSQL, optimización Cloud |
+| **Benjamín Camus** | Arquitecto de Datos · Data Engineering · Azure | DBA, modelado de datos, arquitectura de datos PostgreSQL, optimización Cloud |
 | **Juan Mora** | DBA · Modelado Relacional | Administración de bases de datos, diseño ER, normalización |
 
 </div>
@@ -210,7 +210,6 @@ Arquitectura **implementada** (despliegue actual):
 
 ### Base de Datos
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white)
-![NoSQL](https://img.shields.io/badge/NoSQL-E34F26?style=flat-square&logo=mongodb&logoColor=white)
 
 ### Cloud e Infraestructura
 ![Azure](https://img.shields.io/badge/Microsoft_Azure-0078D4?style=flat-square&logo=microsoftazure&logoColor=white)

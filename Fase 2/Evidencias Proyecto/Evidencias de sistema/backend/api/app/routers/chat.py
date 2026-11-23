@@ -384,6 +384,7 @@ async def chat_websocket(
     #   - un medico sin habilitacion vigente (DOCTOR_NOT_VERIFIED en todo el
     #     HTTP) leia y escribia el chat del circulo en tiempo real.
     from app.db import engine as _engine
+    from app.deps import is_verified_doctor
 
     try:
         async with _engine.connect() as conn:
@@ -405,6 +406,8 @@ async def chat_websocket(
                 {"pid": patient_id, "uid": user_id},
             )).mappings().first()
             miembro = fila["role"] if fila else None
+            if miembro == "doctor" and not await is_verified_doctor(conn, user_id):
+                miembro = None
     except Exception:  # noqa: BLE001  (un patient_id que no es uuid, p. ej.)
         miembro = None
 

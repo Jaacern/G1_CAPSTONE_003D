@@ -22,6 +22,7 @@ from app.deps import CurrentUser, get_current_user, is_verified_doctor
 from app.email_provider import get_email
 from app.email_templates import correo_recuperacion, logo_inline
 from app.errors import ApiError
+from app.produccion import bloqueada_en_produccion, error_cuenta_demo
 from app.ratelimit import (
     LIMIT_INVITE_CODE,
     LIMIT_LOGIN,
@@ -551,6 +552,11 @@ async def login(request: Request, payload: LoginIn, db: AsyncSession = Depends(g
             code="INVALID_CREDENTIALS",
             message="Correo o contraseña incorrectos.",
         )
+
+    # Cuenta de demostracion con la clave publica del repo: en produccion no
+    # se le emiten tokens (app/produccion.py).
+    if bloqueada_en_produccion(user["password_hash"]):
+        raise error_cuenta_demo()
 
     memberships = await _load_memberships(db, str(user["id"]))
     access, refresh = await _issue_tokens(db, str(user["id"]))

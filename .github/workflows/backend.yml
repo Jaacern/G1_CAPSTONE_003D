@@ -106,16 +106,16 @@ jobs:
           done
 
       - name: Comprobar el aplicador de migraciones
-        working-directory: 'Fase 2/Evidencias Proyecto/Codigo/backend/api'
+        working-directory: 'Fase 2/Evidencias Proyecto/Evidencias de sistema/backend/api'
         # Prueba de humo del modo que usa el contenedor al arrancar. Sobre una
         # base recien creada tiene que anotar los archivos sin reejecutarlos.
         # Si esto se rompe, el despliegue no levanta.
         run: |
-          export AGECARE_SQL_DIR="$GITHUB_WORKSPACE/Fase 2/Evidencias Proyecto/Codigo/backend/sql"
+          export AGECARE_SQL_DIR="$GITHUB_WORKSPACE/Fase 2/Evidencias Proyecto/Evidencias de sistema/backend/sql"
           python -m app.migrate --auto
 
       - name: Correr las pruebas
-        working-directory: 'Fase 2/Evidencias Proyecto/Codigo/backend/api'
+        working-directory: 'Fase 2/Evidencias Proyecto/Evidencias de sistema/backend/api'
         run: |
           mkdir -p "$STORAGE_LOCAL_DIR"
           python tests/correr.py

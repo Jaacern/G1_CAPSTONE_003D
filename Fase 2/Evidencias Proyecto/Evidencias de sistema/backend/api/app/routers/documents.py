@@ -27,6 +27,7 @@ from app.db import SessionLocal, get_db
 from app.ocr_provider import get_ocr
 from app.deps import CurrentUser, PatientContext, get_current_user, get_patient_member
 from app.errors import ApiError
+from app.ratelimit import ip_para_registro
 from app.routers.logbook import (
     _archivo_del_paciente,
     _registrar_lectura,
@@ -393,7 +394,7 @@ async def download_document(
         {
             "pid": str(fila["patient_id"]), "uid": user.user_id, "rol": rol,
             "eid": str(fila["id"]),
-            "ip": request.client.host if request.client else None,
+            "ip": ip_para_registro(request),
             "ua": (request.headers.get("user-agent") or "")[:300] or None,
         },
     )

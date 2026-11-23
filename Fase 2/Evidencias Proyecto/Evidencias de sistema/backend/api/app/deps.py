@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.db import get_db
 from app.errors import ApiError
+from app.produccion import bloqueada_en_produccion, error_cuenta_demo
 
 settings = get_settings()
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -74,7 +75,7 @@ async def get_current_user(
         await db.execute(
             text(
                 """
-                SELECT id, email, full_name, locale
+                SELECT id, email, full_name, locale, password_hash
                 FROM users
                 WHERE id = :uid AND is_active = true AND deleted_at IS NULL
                 """
@@ -85,6 +86,11 @@ async def get_current_user(
 
     if row is None:
         raise unauthorized
+
+    # En produccion, una cuenta que sigue con la clave publica de las
+    # semillas no opera, aunque traiga un token emitido antes (produccion.py).
+    if bloqueada_en_produccion(row["password_hash"]):
+        raise error_cuenta_demo()
 
     return CurrentUser(
         user_id=str(row["id"]),

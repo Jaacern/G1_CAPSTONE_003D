@@ -51,10 +51,23 @@ class Settings(BaseSettings):
     #   - /docs, /openapi.json y el cliente /test dejan de publicarse, salvo
     #     que AGECARE_EXPOSE_DOCS=true lo pida a proposito.
     agecare_env: str = "development"
+    # Vacio = decide el entorno (si en desarrollo, no en produccion). Es texto
+    # y no bool a proposito: docker compose pasa la variable vacia cuando no
+    # esta en el .env, y un bool vacio haria fallar el arranque.
+    agecare_expose_docs: str = ""
 
     @property
     def is_production(self) -> bool:
         return self.agecare_env.strip().lower() in ("production", "produccion", "prod")
+
+    @property
+    def expose_docs(self) -> bool:
+        valor = self.agecare_expose_docs.strip().lower()
+        if valor in ("1", "true", "si", "sí", "yes", "on"):
+            return True
+        if valor in ("0", "false", "no", "off"):
+            return False
+        return not self.is_production
 
     model_config = SettingsConfigDict(
         env_file=".env",

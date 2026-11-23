@@ -427,9 +427,10 @@ pip install -r requirements.txt
 | `flutter` no se reconoce como comando | Flutter no está en el PATH | `setx PATH "%PATH%;%USERPROFILE%\flutter\bin"` y abrir una terminal nueva |
 | La API no puede entrar a la base (`password authentication failed`) | El volumen `pgdata` se creó con otra contraseña que la del `.env` | `docker exec agecare-db psql -U agecare -c "ALTER USER agecare WITH PASSWORD '<la del .env>';"` o borrar el volumen con `docker compose down -v` (pierde los datos) |
 
-> ℹ️ El **OCR de recetas** usa Tesseract. La imagen de Docker ya lo trae instalado;
-> para correr el backend sin Docker hace falta el binario `tesseract` en el sistema
-> (`sudo apt-get install -y tesseract-ocr tesseract-ocr-spa`).
+> 🧾 **OCR de recetas:** se elige con `OCR_PROVIDER`. Con `tesseract` la imagen de
+> Docker ya trae el binario; sin Docker hay que instalarlo
+> (`sudo apt-get install -y tesseract-ocr tesseract-ocr-spa`). Con `nvidia_parse`
+> se usa NVIDIA Nemotron Parse y hace falta `OCR_API_KEY` (o `ASSISTANT_API_KEY`).
 
 #### Pruebas del backend
 

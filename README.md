@@ -97,7 +97,7 @@ El proyecto se organiza en **fases**, con revisión documental entre cada una. C
 
 ## 6. Aseguramiento de calidad
 
-Como práctica del equipo se aplican lineamientos de ingeniería de software: control de versiones, revisión entre pares, gestión formal de cambios y documentación versionada por entrega. Las pruebas automatizadas están en `Fase 2/Evidencias Proyecto/Codigo/backend/api/tests` y `Fase 2/Evidencias Proyecto/Codigo/frontend/test`, y se ejecutan con cada cambio mediante GitHub Actions (`.github/workflows`).
+Como práctica del equipo se aplican lineamientos de ingeniería de software: control de versiones, revisión entre pares, gestión formal de cambios y documentación versionada por entrega. Las pruebas automatizadas están en `Fase 2/Evidencias Proyecto/Evidencias de sistema/backend/api/tests` y `Fase 2/Evidencias Proyecto/Evidencias de sistema/frontend/test`, y se ejecutan con cada cambio mediante GitHub Actions (`.github/workflows`).
 
 ---
 
@@ -110,7 +110,7 @@ La seguridad se aborda desde el inicio del proyecto (*security by design*), bajo
 - **Cumplimiento normativo:** el tratamiento de datos personales se ajusta a la normativa chilena vigente en la materia.
 - **Trazabilidad:** control de versiones y registro de cambios sobre la documentación.
 
-El detalle de las medidas aplicadas está en `SECURITY.md` y en el README de `Fase 2/Evidencias Proyecto/Codigo`. Las credenciales y los secretos **no forman parte de este repositorio**.
+El detalle de las medidas aplicadas está en `SECURITY.md` y en el README de `Fase 2/Evidencias Proyecto/Evidencias de sistema`. Las credenciales y los secretos **no forman parte de este repositorio**.
 
 ---
 

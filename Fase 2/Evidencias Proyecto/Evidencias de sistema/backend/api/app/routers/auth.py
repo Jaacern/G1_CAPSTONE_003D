@@ -44,6 +44,10 @@ router = APIRouter(prefix="/api/v1", tags=["auth"])
 
 _PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
 
+# Hash bcrypt de una clave aleatoria que nadie conoce. Solo sirve para que el
+# login gaste el mismo tiempo cuando el correo no existe (ver login).
+_HASH_SENUELO = hash_password(secrets.token_hex(16))
+
 
 # --------------------------------------------------------------------------
 # Helpers

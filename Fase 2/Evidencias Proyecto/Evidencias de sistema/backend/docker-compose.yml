@@ -42,6 +42,14 @@ services:
       # `:-dev-secret-cambiar-en-produccion` que arrancaba inseguro en silencio.
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el .env (openssl rand -hex 32)}
 
+      # Entorno y controles de produccion (auditoria de cierre). Los valores
+      # por defecto dejan el desarrollo igual que antes; la VM de Azure pone
+      # AGECARE_ENV=production y RATE_LIMIT_TRUSTED_PROXIES en su .env.
+      AGECARE_ENV: ${AGECARE_ENV:-development}
+      AGECARE_EXPOSE_DOCS: ${AGECARE_EXPOSE_DOCS:-}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-*}
+      RATE_LIMIT_TRUSTED_PROXIES: ${RATE_LIMIT_TRUSTED_PROXIES:-}
+
       # Donde estan los .sql que la api aplica al arrancar. La imagen copia
       # solo la carpeta app, asi que los .sql entran montados desde el host
       # (el volumen de mas abajo) y esta variable dice en que ruta quedaron.

@@ -265,13 +265,19 @@ app.include_router(devices.router)
 
 @app.get("/", tags=["root"])
 async def root():
+    if not _cfg.expose_docs:
+        return {"service": "agecare-api"}
     return {"service": "agecare-api", "docs": "/docs", "test": "/test"}
 
 
 # ── Swagger UI personalizado con botón TEST ──────────────────────
-@app.get("/docs", include_in_schema=False)
-async def custom_swagger_ui():
-    return HTMLResponse(_custom_swagger_html())
+# /docs y el cliente /test son herramientas de desarrollo. En produccion no
+# se registran (salvo AGECARE_EXPOSE_DOCS=true): una ruta que no existe
+# responde 404 sin revelar nada.
+if _cfg.expose_docs:
+    @app.get("/docs", include_in_schema=False)
+    async def custom_swagger_ui():
+        return HTMLResponse(_custom_swagger_html())
 
 
 # ── Panel de administracion (personal de Alloxentric) ──

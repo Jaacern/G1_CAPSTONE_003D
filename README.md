@@ -126,30 +126,33 @@ El detalle de las medidas aplicadas está en `SECURITY.md` y en el README de `Fa
 La Fase 2 tiene dos entregas, y la carpeta `Fase 2/Evidencias Proyecto` conserva las dos.
 
 - **Avance (4 de octubre).** Documenta el diseño de la base de datos tal como estaba en esa fecha: 24 tablas, normalizadas hasta 2FN.
-- **Cierre.** Corresponde al sistema completo: 90 tablas normalizadas hasta 3FN, construidas con 131 migraciones versionadas, más el código fuente en `Fase 2/Evidencias Proyecto/Codigo`.
+- **Cierre.** Corresponde al sistema completo: 90 tablas normalizadas hasta 3FN, construidas con 131 migraciones versionadas, más el código fuente en `Fase 2/Evidencias Proyecto/Evidencias de sistema`.
 
-Los documentos del avance no se reescribieron, para que sigan mostrando lo que se entregó en esa fecha. Por eso el modelo relacional, el diccionario de datos y los diagramas describen las 24 tablas del avance. El modelo final se consulta en `11_schema_al_cierre.sql` y en las migraciones de `Fase 2/Evidencias Proyecto/Codigo/backend/sql`.
+Los documentos del avance no se reescribieron, para que sigan mostrando lo que se entregó en esa fecha. Por eso el modelo relacional, el diccionario de datos y los diagramas describen las 24 tablas del avance. El modelo final se consulta en `schema.sql` y en las migraciones de `Fase 2/Evidencias Proyecto/Evidencias de sistema/backend/sql`.
 
 ### Evidencias de Proyecto
 
+Carpeta `Fase 2/Evidencias Proyecto/Evidencias de documentación`:
+
 | Documento | Entrega | Descripción |
 |-----------|:-------:|-------------|
-| `00_ERS_Simplificado_Fase1.docx` | Avance | Especificación de Requerimientos de Software (simplificada). |
-| `01_Documento_Requerimientos_Funcionales.docx` | Avance | Requerimientos y qué soportaba el modelo de datos al 4 de octubre. |
-| `02_Modelo_Relacional_Definitivo.docx` | Avance | Modelo relacional del avance (24 tablas). |
-| `03_Diccionario_de_Datos.docx` | Avance | Diccionario de datos del avance (24 tablas). |
-| `04_Normalizacion_2FN.docx` | Avance | Primera revisión de normalización, hasta 2FN. La reemplaza la revisión 3FN. |
-| `04_Normalizacion_3FN.docx` | Cierre | Revisión de normalización hasta 3FN (versión 2, hecha sobre 65 tablas). |
-| `05_Analisis_de_Realidad_y_Decisiones.docx` | Avance | Análisis de realidad y decisiones de diseño. |
-| `07_schema_completo.sql` | Avance | Esquema SQL consolidado del avance (24 tablas). |
-| `08_Diagrama V2.0.pdf` | Avance | Diagrama del modelo del avance. |
-| `09_AgeCare_Diagrama_ER.png` | Avance | Diagrama entidad-relación del avance. |
-| `10_Estado_de_Requisitos_al_Cierre.docx` | Cierre | Estado de los 107 requisitos del ERS al cierre, con la evidencia de cada uno. |
-| `11_schema_al_cierre.sql` | Cierre | Esquema SQL final (90 tablas), generado a partir de las 131 migraciones. |
+| `01_ERS_AgeCare.docx` | Cierre | Especificación de Requerimientos de Software (ERS v2.0): 107 requisitos y casos de uso. |
+| `02_Requerimientos_AgeCare.docx` | Avance | Requerimientos y qué soportaba el modelo de datos al 4 de octubre. |
+| `03_Diseño_AgeCare.docx` | Cierre | Arquitectura implementada, decisiones (ADR), modelo de datos, UML y contenedores. |
+| `04_Pruebas_AgeCare.docx` | Cierre | Plan de pruebas, casos y resultados de la integración continua. |
+| `05_Manual_Tecnico_AgeCare.docx` | Cierre | Instalación, configuración y operación. |
+| `06_Modelo_Relacional_AgeCare.docx` | Avance | Modelo relacional del avance (24 tablas). |
+| `07_Diccionario_de_Datos_AgeCare.docx` | Avance | Diccionario de datos del avance (24 tablas). |
+| `08_Normalizacion_2FN_AgeCare.docx` | Avance | Primera revisión de normalización, hasta 2FN. La reemplaza la revisión 3FN. |
+| `09_Normalizacion_3FN_AgeCare.docx` | Cierre | Revisión de normalización hasta 3FN (versión 2, hecha sobre 65 tablas). |
+| `10_Estado_de_Requisitos_AgeCare.docx` | Cierre | Estado de los 107 requisitos del ERS al cierre, con la evidencia de cada uno. |
+| `11_Diagrama_ER_AgeCare.pdf` · `12_Diagrama_ER_AgeCare.png` | Avance | Diagrama entidad-relación del avance. |
+| `schema_avance.sql` | Avance | Esquema SQL consolidado del avance (24 tablas). |
+| `schema.sql` | Cierre | Esquema SQL final (90 tablas más sus particiones), generado a partir de las migraciones. |
 
 ### Código fuente
 
-El código del proyecto está en `Fase 2/Evidencias Proyecto/Codigo`, con su propio README de instalación y ejecución.
+El código del proyecto está en `Fase 2/Evidencias Proyecto/Evidencias de sistema`, con su propio README de instalación y ejecución.
 
 | Carpeta | Contenido |
 |---------|-----------|

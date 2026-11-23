@@ -44,7 +44,8 @@
 10. [📂 Estructura del Código](#-estructura-del-código)
 11. [⚙️ Instalación y Ejecución](#️-instalación-y-ejecución)
 12. [🔐 Seguridad](#-seguridad)
-13. [📖 Documentación Adicional](#-documentación-adicional)
+13. [🧭 Limitaciones conocidas y trabajo futuro](#-limitaciones-conocidas-y-trabajo-futuro)
+14. [📖 Documentación Adicional](#-documentación-adicional)
 
 ---
 
@@ -137,47 +138,59 @@ La descoordinación en el ecosistema de cuidado retarda la toma de decisiones cr
 
 ## 🏗️ Arquitectura del Sistema
 
-```
-┌─────────────────────────────────────────┐
-│         MICROSOFT AZURE CLOUD            │
-│                                          │
-📱 Flutter App ───► │ ┌─────────────────────────────────┐ │
-(Adulto Mayor)      │ │     Azure Container Apps        │ │
-│                   │ │                                 │ │
-📱 Flutter App ───► │ │ ┌──────────┐   ┌─────────────┐  │ │
-(Cuidador/a)        │ │ │ FastAPI  │   │ AI Service  │  │ │
-│                   │ │ │ Backend  │◄─►│(Azure OpenAI│  │ │
-📱 Flutter App ───► │ │ │ (Python) │   │  / LLMs)    │  │ │
-(Familiar)          │ │ └────┬─────┘   └─────────────┘  │ │
-│                   │ │      │                          │ │
-🖥️ Web Panel  ───► │ │ ┌────▼────────────────────────┐ │ │
-(Admin)             │ │ │        Data Layer           │ │ │
-│                   │ │ │ ┌────────────┐ ┌────────┐   │ │ │
-⌚ Wearable   ───► │ │ │ │ PostgreSQL │ │ NoSQL  │   │ │ │
-(Telemetría)        │ │ │ │(Históricos)│ │(Teleme-│   │ │ │
-│                   │ │ │ │/Transacc.) │ │ tría)  │   │ │ │
-│                   │ │ │ └────────────┘ └────────┘   │ │ │
-│                   │ │ └─────────────────────────────┘ │ │
-│                   │ └─────────────────────────────────┘ │
-│       🔐 JWT · Cifrado E2E · DevSecOps   │
-└─────────────────────────────────────────┘
+Arquitectura **implementada** (despliegue actual):
 
-Containerización: Docker + docker-compose
-Pruebas: Postman · PyTest
-OCR: Reconocimiento óptico de recetas médicas
 ```
+ 📱 App Flutter (web y Android)          ⌚ Reloj Wear OS (Kotlin)
+    familiar · cuidadora · médico           pulso, SpO₂, caídas
+    adulto mayor                            (HTTP directo, token de dispositivo)
+ 🖥️ Panel admin (Flutter Web)                       │
+        │ HTTPS                                      │ HTTPS
+        └──────────────┬─────────────────────────────┘
+                       ▼
+              Cloudflare Tunnel  (única entrada pública)
+                       │
+┌──────────────────────▼──────── VM Microsoft Azure (Ubuntu, docker compose) ─┐
+│                                                                              │
+│   ┌──────────────────────────────────────┐     Proveedores intercambiables   │
+│   │ FastAPI (monolito modular, Python)   │───► IA: NVIDIA Nemotron (API      │
+│   │  · REST + WebSocket de chat          │     compatible OpenAI) | Azure    │
+│   │  · sirve /app y /admin (Flutter Web) │───► OCR: Tesseract | NVIDIA Parse │
+│   │  · migraciones al arrancar           │───► Push: FCM · Correo: SMTP      │
+│   └───────────────┬──────────────────────┘───► Archivos: disco local | Blob  │
+│                   │                                                          │
+│   mantenimiento (cada hora) · avisos (cada 30 s)  ← mismos módulos, otro     │
+│                   │                                 contenedor               │
+│                   ▼                                                          │
+│   ┌──────────────────────────────────────┐                                   │
+│   │ PostgreSQL 16 (única base)           │                                   │
+│   │  datos clínicos + telemetría         │                                   │
+│   │  (vital_readings particionada)       │                                   │
+│   └──────────────────────────────────────┘                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+   🔐 HTTPS en tránsito · JWT con refresh rotatorio · autorización por
+      membresía en cada consulta · rate limiting · registro de accesos (RNF-14)
+```
+
+> **Diseño objetivo vs. implementado.** La propuesta inicial contemplaba Azure
+> Container Apps y una base NoSQL para la telemetría. Para la entrega se optó
+> por una sola base PostgreSQL (la telemetría vive en una tabla particionada por
+> tiempo) y una VM con docker compose, que es lo que se pudo operar y probar con
+> el equipo y el plazo disponibles. Ambos puntos quedan como trabajo futuro;
+> ver [Limitaciones conocidas y trabajo futuro](#-limitaciones-conocidas-y-trabajo-futuro).
 
 ### Capas del sistema
 
 | Capa | Tecnología | Descripción |
 |------|-----------|-------------|
-| 📱 Presentación | Flutter (Dart) | Apps móviles multi-rol + panel web |
-| ⌚ Captura | Kotlin (Wear OS) | App de reloj que envía telemetría de pulso al backend |
-| ⚙️ Lógica de Negocio | FastAPI (Python) | API REST, autenticación JWT, orquestación |
-| 🤖 Inteligencia Artificial | Azure OpenAI / LLMs | Asistente clínico contextual, OCR recetas |
-| 🗄️ Persistencia | PostgreSQL + NoSQL | Datos clínicos estructurados + telemetría |
-| ☁️ Infraestructura | Microsoft Azure | Container Apps, escalabilidad, alta disponibilidad |
-| 🔐 Seguridad | JWT + cifrado E2E | Autenticación, autorización, DevSecOps |
+| 📱 Presentación | Flutter (Dart) | App multi-rol (Android y web) + panel de administración web |
+| ⌚ Captura | Kotlin (Wear OS) | App de reloj: pulso, SpO₂ y detección de caídas por acelerómetro |
+| ⚙️ Lógica de Negocio | FastAPI (Python) | Monolito modular: API REST, WebSocket de chat, tareas programadas |
+| 🤖 Inteligencia Artificial | NVIDIA Nemotron (API compatible con OpenAI) | Asistente sobre el expediente con guardas clínicas; proveedor intercambiable (Azure OpenAI también soportado) |
+| 📄 OCR | Tesseract / NVIDIA Nemotron Parse | Lectura de recetas y documentos; Tesseract corre dentro del servidor, Nemotron Parse recibe la imagen ya saneada |
+| 🗄️ Persistencia | PostgreSQL 16 | Datos clínicos, transaccionales y telemetría en una sola base |
+| ☁️ Infraestructura | Microsoft Azure (VM) | Docker compose en una VM; entrada por Cloudflare Tunnel |
+| 🔐 Seguridad | HTTPS + JWT | Cifrado en tránsito, autorización por recurso, DevSecOps |
 
 ---
 

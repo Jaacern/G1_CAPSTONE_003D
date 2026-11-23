@@ -28,6 +28,7 @@ from app.avisos import despachar
 from app.db import get_db
 from app.deps import PatientContext, get_patient_member
 from app.errors import ApiError
+from app.ratelimit import ip_para_registro
 from app.idempotencia import Idem, idempotencia
 # ahora() entra con nombre propio: 'ahora' ya se usa como variable.
 from app.fechas import ahora as ahora_local
@@ -120,7 +121,7 @@ async def _registrar_lectura(db: AsyncSession, ctx: PatientContext,
         {
             "pid": ctx.patient_id, "uid": ctx.user.user_id, "role": ctx.role,
             "sec": seccion, "eid": entity_id,
-            "ip": request.client.host if request.client else None,
+            "ip": ip_para_registro(request),
             "ua": (request.headers.get("user-agent") or "")[:300] or None,
         },
     )

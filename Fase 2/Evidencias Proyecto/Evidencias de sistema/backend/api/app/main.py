@@ -139,11 +139,11 @@ app = FastAPI(
 )
 
 # CORS: permite que un HTML/frontend en otro origen (otra máquina o puerto)
-# llame a la API desde el navegador. Abierto para desarrollo; en producción
-# se debe restringir allow_origins a los dominios reales del frontend.
+# llame a la API desde el navegador. '*' por defecto (desarrollo); en
+# producción CORS_ALLOW_ORIGINS lleva los dominios reales del frontend.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cfg.cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

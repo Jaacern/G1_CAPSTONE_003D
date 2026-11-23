@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     # esta en el .env, y un bool vacio haria fallar el arranque.
     agecare_expose_docs: str = ""
 
+    # Origenes que el navegador deja llamar a la API. '*' en desarrollo. En
+    # produccion, la lista de dominios del frontend separada por comas. La API
+    # autentica con Bearer y no con cookies (allow_credentials=False), asi que
+    # '*' no expone sesiones, pero restringirlo reduce la superficie.
+    cors_allow_origins: str = "*"
+
     @property
     def is_production(self) -> bool:
         return self.agecare_env.strip().lower() in ("production", "produccion", "prod")
@@ -68,6 +74,11 @@ class Settings(BaseSettings):
         if valor in ("0", "false", "no", "off"):
             return False
         return not self.is_production
+
+    @property
+    def cors_origins(self) -> list[str]:
+        origenes = [o.strip() for o in self.cors_allow_origins.split(",") if o.strip()]
+        return origenes or ["*"]
 
     model_config = SettingsConfigDict(
         env_file=".env",

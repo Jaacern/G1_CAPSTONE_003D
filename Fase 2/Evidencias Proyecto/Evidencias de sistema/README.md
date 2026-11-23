@@ -615,6 +615,48 @@ código fija `algorithms=["HS256"]` de forma explícita.
 > Lo que **no** se pudo validar sin un despliegue productivo (config de secretos, DoS bajo
 > carga de F6, CSP del hosting web) queda señalado explícitamente en el informe de auditoría.
 
+#### Correcciones de la auditoría de cierre (F9 a F15)
+
+- **F9 — Cuentas de demostración en producción** (`app/produccion.py`, `app/deps.py`,
+  `routers/auth.py`, `routers/chat.py`): con `AGECARE_ENV=production`, una cuenta cuya
+  clave sigue siendo la de las semillas (se reconoce por el hash publicado en el repo)
+  no recibe tokens al iniciar sesión, sus sesiones ya abiertas dejan de servir (403
+  `DEMO_ACCOUNT_DISABLED`) y no renueva. No se borra nada: en cuanto se le cambia la
+  clave, vuelve a funcionar. Al arrancar, la API avisa en el log cuántas quedan.
+  `test_produccion.py` además falla si alguien agrega una semilla con otro hash.
+- **F10 — IP real detrás del túnel** (`app/ratelimit.py`): la cabecera
+  `CF-Connecting-IP` (o el último salto de `X-Forwarded-For`) solo se cree si la
+  conexión viene de una red declarada en `RATE_LIMIT_TRUSTED_PROXIES`. Desde cualquier
+  otro origen se ignora, porque es falsificable. La misma IP alimenta el registro de
+  accesos (RNF-14).
+- **F11 — WebSocket con las mismas reglas que el HTTP** (`routers/chat.py`): cuenta
+  activa, paciente vigente, médico habilitado y cuenta no demo en producción.
+- **F12 — Refresh** (`routers/auth.py`): la rotación es un `UPDATE … WHERE revoked_at IS
+  NULL RETURNING`, así que de dos peticiones simultáneas solo una gana; la otra se trata
+  como reuso y anula la familia. Una cuenta desactivada no renueva.
+- **F13 — Login de tiempo constante**: si el correo no existe se verifica igual un hash
+  señuelo.
+- **F14 — Cabeceras** (`app/main.py`): `nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` en toda respuesta y `Cache-Control: no-store` en
+  `/api/v1` (los archivos conservan su `private, max-age=300`). Sin CSP a propósito: una
+  CSP mal ajustada deja Flutter Web en blanco. HSTS lo pone Cloudflare.
+- **F15 — Herramientas de desarrollo**: en producción `/docs`, `/openapi.json` y `/test`
+  no se registran, salvo `AGECARE_EXPOSE_DOCS=true` (útil para una demostración).
+
+Pruebas nuevas: `test_produccion.py`, `test_seguridad_cierre.py` y
+`test_chat_ws_acceso.py`. Todo el resto de la suite sigue igual.
+
+**Para activarlo en la VM de producción**, agregar al `.env` del backend:
+
+```bash
+AGECARE_ENV=production
+RATE_LIMIT_TRUSTED_PROXIES=172.16.0.0/12   # red interna de Docker, donde vive cloudflared
+CORS_ALLOW_ORIGINS=https://<dominio-de-la-app>
+# AGECARE_EXPOSE_DOCS=true                 # solo si se quiere mostrar /docs
+```
+
+Las cuentas demo no se recuperan por correo en producción (sus direcciones @agecare.cl no son buzones del equipo): si alguna debe seguir en uso, se le asigna una clave nueva en la base o desde el panel.
+
 #### Nota sobre desarrollo asistido por IA
 
 El uso de IA aceleró la construcción, pero introdujo una clase de riesgo propia:

@@ -634,6 +634,14 @@ async def refresh_token(request: Request, payload: RefreshIn, db: AsyncSession =
         await db.commit()
         raise invalid
 
+    # Una cuenta desactivada o borrada no renueva su sesion. Antes el refresh
+    # seguia entregando tokens nuevos; no servian para la API (get_current_user
+    # los rechaza), pero mantenian viva una sesion que ya no deberia existir.
+    if not row["usuario_vigente"]:
+        raise invalid
+    if bloqueada_en_produccion(row["password_hash"]):
+        raise error_cuenta_demo()
+
     # Rotación: revoca el actual y emite uno nuevo en la misma familia.
     await db.execute(
         text(

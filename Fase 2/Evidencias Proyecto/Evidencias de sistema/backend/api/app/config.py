@@ -41,6 +41,21 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
 
+    # --- Entorno de ejecucion (auditoria de cierre, 2026-11) ---
+    # 'development' por defecto, para que levantar el proyecto en una maquina
+    # nueva y correr las pruebas siga funcionando igual que antes. En la VM de
+    # Azure se define AGECARE_ENV=production en el .env, y eso enciende los
+    # controles que no tienen sentido en desarrollo:
+    #   - las cuentas de demostracion (clave publica en el repo) no inician
+    #     sesion ni usan sesiones ya abiertas (app/produccion.py);
+    #   - /docs, /openapi.json y el cliente /test dejan de publicarse, salvo
+    #     que AGECARE_EXPOSE_DOCS=true lo pida a proposito.
+    agecare_env: str = "development"
+
+    @property
+    def is_production(self) -> bool:
+        return self.agecare_env.strip().lower() in ("production", "produccion", "prod")
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -97,6 +97,13 @@ def ip_cliente(request: Request) -> str:
     return par or "desconocida"
 
 
+def ip_para_registro(request: Request | None) -> str | None:
+    """La misma IP, o None si no es una direccion valida (columna inet)."""
+    if request is None:
+        return None
+    return _ip_valida(ip_cliente(request))
+
+
 # Limite global suave: ultima linea de defensa para cualquier endpoint que no
 # declare uno propio. No reemplaza a los limites especificos de abajo.
 limiter = Limiter(key_func=ip_cliente, default_limits=["240/minute"])

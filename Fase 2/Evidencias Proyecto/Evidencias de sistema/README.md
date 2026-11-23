@@ -219,8 +219,7 @@ Arquitectura **implementada** (despliegue actual):
 ![OpenAI](https://img.shields.io/badge/Azure_OpenAI-412991?style=flat-square&logo=openai&logoColor=white)
 
 ### Testing
-![Postman](https://img.shields.io/badge/Postman-FF6C37?style=flat-square&logo=postman&logoColor=white)
-![PyTest](https://img.shields.io/badge/PyTest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
 </div>
 
@@ -228,20 +227,20 @@ Arquitectura **implementada** (despliegue actual):
 
 | Categoría | Tecnología | Versión / Detalles |
 |-----------|-----------|-------------------|
-| 🐍 Lenguaje Backend | Python | 3.11+ |
-| ⚡ Framework API | FastAPI | REST API, async, OpenAPI docs |
-| 📱 Framework Mobile | Flutter | Dart, multiplataforma iOS/Android/Web |
-| ⌚ App de reloj | Kotlin + Wear OS | Captura de pulso y envío al backend |
-| 🗄️ BD Relacional | PostgreSQL | Historiales clínicos, transacciones |
-| 📡 BD No Relacional | NoSQL | Telemetría wearable en tiempo real |
-| ☁️ Cloud | Microsoft Azure | Azure Container Apps |
-| 🐳 Contenedores | Docker + docker-compose | Orquestación de servicios |
-| 🔐 Autenticación | JWT | JSON Web Tokens, cifrado E2E |
-| 🤖 IA Generativa | Azure OpenAI / LLMs | Asistente clínico contextual |
-| 📄 OCR | Azure OCR / Custom | Digitalización de recetas médicas |
-| 🧪 Testing Backend | PyTest | Pruebas unitarias e integración |
-| 🧪 Testing API | Postman | Pruebas funcionales y de carga |
-| 🔒 Seguridad | DevSecOps | Análisis en pipeline CI/CD |
+| 🐍 Lenguaje Backend | Python | 3.12 (imagen `python:3.12-slim`) |
+| ⚡ Framework API | FastAPI | REST + WebSocket, async, OpenAPI docs |
+| 📱 Framework Mobile | Flutter | Dart; se compila para Android y web |
+| ⌚ App de reloj | Kotlin + Wear OS | Pulso, SpO₂ y detección de caídas; envío directo al backend |
+| 🗄️ Base de datos | PostgreSQL 16 | Datos clínicos, transacciones y telemetría (tabla particionada) |
+| ☁️ Cloud | Microsoft Azure | VM Ubuntu con docker compose |
+| 🌐 Entrada pública | Cloudflare Tunnel | HTTPS sin abrir puertos de la VM |
+| 🐳 Contenedores | Docker + docker-compose | API, tareas programadas, avisos y base |
+| 🔐 Autenticación | JWT | Access token corto + refresh rotatorio con detección de reuso |
+| 🤖 IA Generativa | NVIDIA Nemotron vía API compatible con OpenAI | Asistente sobre el expediente; también soporta Azure OpenAI |
+| 📄 OCR | Tesseract / NVIDIA Nemotron Parse | Configurable con `OCR_PROVIDER`: `tesseract` (local) o `nvidia_parse` |
+| 🧪 Testing Backend | Scripts de integración propios | Corren contra PostgreSQL real (`tests/correr.py`) |
+| 🧪 Testing API | Swagger UI (`/docs`) y cliente `/test` | Pruebas manuales de la API en desarrollo |
+| 🔒 Seguridad | DevSecOps | CI en GitHub Actions, auditoría de seguridad y Dependabot |
 
 ---
 

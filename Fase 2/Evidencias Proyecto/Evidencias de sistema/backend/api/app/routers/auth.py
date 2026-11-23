@@ -604,9 +604,12 @@ async def refresh_token(request: Request, payload: RefreshIn, db: AsyncSession =
         await db.execute(
             text(
                 """
-                SELECT id, user_id, family_id, revoked_at, expires_at
-                FROM refresh_tokens
-                WHERE token_hash = :th
+                SELECT rt.id, rt.user_id, rt.family_id, rt.revoked_at,
+                       rt.expires_at, u.password_hash,
+                       (u.is_active AND u.deleted_at IS NULL) AS usuario_vigente
+                FROM refresh_tokens rt
+                JOIN users u ON u.id = rt.user_id
+                WHERE rt.token_hash = :th
                 """
             ),
             {"th": token_hash},

@@ -670,6 +670,26 @@ código dice que hace.
 
 ---
 
+## 🧭 Limitaciones conocidas y trabajo futuro
+
+Lo que el sistema todavía no hace, o hace de forma más simple que el diseño
+objetivo. Se declara a propósito: es la lista de deuda técnica conocida.
+
+| Área | Estado actual | Trabajo futuro |
+|------|---------------|----------------|
+| Infraestructura | Una VM con docker compose; un único punto de falla | Azure Container Apps con réplicas e infraestructura como código (Bicep o Terraform) |
+| Telemetría | En PostgreSQL, tabla particionada por tiempo | Evaluar una base de series de tiempo o NoSQL si el volumen lo exige |
+| Archivos y respaldos | Disco local de la VM; respaldo diario en la misma VM | Azure Blob Storage (el adaptador ya existe) y respaldos fuera de la VM |
+| Arquitectura de software | Monolito modular; SQL y reglas de negocio dentro de los routers | Separar capa de dominio y de persistencia; dividir los routers más grandes |
+| Modelo de medicación | Conviven `medications` (modelo viejo) y `treatments` (oficial) | Retirar el modelo viejo cuando no queden dosis históricas que lo usen |
+| Datos de demostración | Las semillas viven junto a las migraciones de esquema; en producción sus cuentas quedan bloqueadas (F9), pero las filas existen | Separarlas en otra carpeta para que no corran en producción |
+| Escalabilidad | Rate limiting en memoria; el chat abre una conexión a la base por cliente | Redis para el rate limiting y un broker para el chat |
+| Observabilidad | Logs de contenedor | Logs estructurados, métricas y alertas de operación |
+| Pruebas | Integración contra PostgreSQL real con un runner propio | Pytest con fixtures aisladas y pruebas de frontend y extremo a extremo |
+| Notificaciones en web | Sin push en la versión web | Configurar Firebase para web |
+
+---
+
 ## 📖 Documentación Adicional
 
 | Documento | Descripción | Estado |

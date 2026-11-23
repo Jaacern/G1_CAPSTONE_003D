@@ -30,6 +30,7 @@ from app.db import get_db
 from app.deps import CurrentUser, bearer_scheme, get_current_user
 from app.ocr_provider import OcrFallo, OcrNotConfigured, get_ocr
 from app.errors import ApiError
+from app.ratelimit import ip_para_registro
 from app.storage import (
     ALLOWED_CONTENT_TYPES,
     DOWNLOAD_TTL_MINUTES,
@@ -460,7 +461,7 @@ async def _registrar_acceso(db: AsyncSession, row, *, user_id: str,
             "uid": user_id,
             "role": role,
             "eid": str(row["id"]),
-            "ip": request.client.host if request.client else None,
+            "ip": ip_para_registro(request),
             "ua": (request.headers.get("user-agent") or "")[:300] or None,
         },
     )

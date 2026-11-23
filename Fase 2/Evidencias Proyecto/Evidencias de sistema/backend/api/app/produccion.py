@@ -34,6 +34,8 @@ siguen entrando con agecare123.
 """
 from __future__ import annotations
 
+from sqlalchemy import text
+
 from app.config import get_settings
 from app.errors import ApiError
 
@@ -71,3 +73,24 @@ def error_cuenta_demo() -> ApiError:
             "producción. Pide al equipo de AgeCare que le asigne una clave propia."
         ),
     )
+
+
+async def avisar_cuentas_demo(conn) -> int:
+    """Cuenta las cuentas activas con clave de semilla y lo deja en el log."""
+    total = (
+        await conn.execute(
+            text(
+                "SELECT count(*) FROM users "
+                "WHERE is_active = true AND deleted_at IS NULL "
+                "AND password_hash = ANY(:hashes)"
+            ),
+            {"hashes": list(HASHES_DE_SEMILLA)},
+        )
+    ).scalar() or 0
+    if total:
+        print(
+            f"[produccion] AVISO: {total} cuenta(s) activas con la clave publica "
+            "de las semillas. Quedan bloqueadas mientras no cambien su clave. "
+            "Revisa backend/sql/947_cuentas_demo.sql."
+        )
+    return int(total)

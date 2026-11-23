@@ -154,7 +154,19 @@ class ApiClient {
   bool _isPublicPath(String path) =>
       path.startsWith('/auth/') || path == '/health';
 
-  Future<bool> _tryRefresh() async {
+  /// Renovacion en curso, compartida. Cuando vence el token de acceso, una
+  /// pantalla que hace varias peticiones a la vez recibe varios 401 juntos, y
+  /// cada uno intentaba renovar con el MISMO refresh token. El servidor rota
+  /// el refresh de forma atomica y trata el segundo uso como reuso, que anula
+  /// la sesion (auditoria de cierre, F12). Con esto hay una sola renovacion y
+  /// las demas peticiones esperan su resultado. Es el mismo patron que ya usa
+  /// el panel de administracion (admin_web/lib/core/api_client.dart).
+  Future<bool>? _refreshing;
+
+  Future<bool> _tryRefresh() =>
+      _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+
+  Future<bool> _doRefresh() async {
     final refresh = await _tokens.refreshToken;
     if (refresh == null) return false;
     try {

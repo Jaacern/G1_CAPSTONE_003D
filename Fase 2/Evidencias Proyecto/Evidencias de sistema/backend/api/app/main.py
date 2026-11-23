@@ -306,35 +306,36 @@ else:
 
 
 # ── Cliente de prueba: sirve el HTML y los assets desde /front ───
-@app.get("/test", include_in_schema=False)
-async def test_client():
-    """Sirve el cliente de prueba HTML (test.html) desde la carpeta front/."""
-    path = os.path.join(_FRONT_DIR, "test.html")
-    if os.path.exists(path):
-        return FileResponse(path, media_type="text/html")
-    return HTMLResponse("<h1>test.html no encontrado</h1><p>Asegúrate de que front/test.html existe.</p>", status_code=404)
+if _cfg.expose_docs:
+    @app.get("/test", include_in_schema=False)
+    async def test_client():
+        """Sirve el cliente de prueba HTML (test.html) desde la carpeta front/."""
+        path = os.path.join(_FRONT_DIR, "test.html")
+        if os.path.exists(path):
+            return FileResponse(path, media_type="text/html")
+        return HTMLResponse("<h1>test.html no encontrado</h1><p>Asegúrate de que front/test.html existe.</p>", status_code=404)
 
 
-@app.get("/test/Wireframe_Familiar_v1.html", include_in_schema=False)
-async def wireframe_familiar():
-    path = os.path.join(_FRONT_DIR, "Wireframe_Familiar_v1.html")
-    return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
+    @app.get("/test/Wireframe_Familiar_v1.html", include_in_schema=False)
+    async def wireframe_familiar():
+        path = os.path.join(_FRONT_DIR, "Wireframe_Familiar_v1.html")
+        return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
 
 
-@app.get("/test/Wireframe_Suite_v1.html", include_in_schema=False)
-async def wireframe_suite():
-    path = os.path.join(_FRONT_DIR, "Wireframe_Suite_v1.html")
-    return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
+    @app.get("/test/Wireframe_Suite_v1.html", include_in_schema=False)
+    async def wireframe_suite():
+        path = os.path.join(_FRONT_DIR, "Wireframe_Suite_v1.html")
+        return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
 
 
-@app.get("/test/{filename:path}", include_in_schema=False)
-async def test_static(filename: str):
-    """Sirve assets estáticos del directorio front/ (imágenes, etc.)."""
-    # Protección básica: bloquea path traversal
-    safe = os.path.normpath(filename).lstrip("/")
-    if ".." in safe:
-        return HTMLResponse("Forbidden", status_code=403)
-    path = os.path.join(_FRONT_DIR, safe)
-    if os.path.exists(path) and os.path.isfile(path):
-        return FileResponse(path)
-    return HTMLResponse("Not found", status_code=404)
+    @app.get("/test/{filename:path}", include_in_schema=False)
+    async def test_static(filename: str):
+        """Sirve assets estáticos del directorio front/ (imágenes, etc.)."""
+        # Protección básica: bloquea path traversal
+        safe = os.path.normpath(filename).lstrip("/")
+        if ".." in safe:
+            return HTMLResponse("Forbidden", status_code=403)
+        path = os.path.join(_FRONT_DIR, safe)
+        if os.path.exists(path) and os.path.isfile(path):
+            return FileResponse(path)
+        return HTMLResponse("Not found", status_code=404)

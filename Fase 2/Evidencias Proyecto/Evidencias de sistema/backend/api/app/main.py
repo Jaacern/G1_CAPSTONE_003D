@@ -154,6 +154,30 @@ app.add_middleware(
 # las lecturas de paciente sin depender de que cada endpoint se acuerde.
 app.middleware("http")(middleware_de_accesos)
 
+
+# Cabeceras de seguridad en todas las respuestas (auditoria de cierre,
+# 2026-11). No habia ninguna. Se eligieron las que no pueden romper nada:
+#   - nosniff: el navegador no reinterpreta un archivo subido como HTML.
+#   - X-Frame-Options DENY: nadie embebe la app o el panel en un iframe
+#     ajeno para engañar al usuario (clickjacking).
+#   - Referrer-Policy no-referrer: los enlaces firmados (?t=, /uploads/...)
+#     no viajan en la cabecera Referer a otros sitios.
+#   - no-store en /api/v1: son datos de salud; ni el navegador ni un proxy
+#     intermedio deben guardar copia. Si el endpoint ya fijo su propia
+#     politica (los archivos usan private, max-age=300) se respeta.
+# No se agrega CSP a proposito: Flutter Web necesita evaluar codigo y una CSP
+# mal ajustada deja la app en blanco. HSTS lo pone Cloudflare en el borde.
+@app.middleware("http")
+async def _cabeceras_de_seguridad(request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith("/api/v1"):
+        h.setdefault("Cache-Control", "no-store")
+    return response
+
 # Rate limiting por IP (DevSecOps — hallazgos F3/F4 de la auditoria). El
 # limiter se adjunta al estado de la app y los endpoints sensibles lo aplican
 # con @limiter.limit(...). Su excepcion se traduce al formato de error estandar

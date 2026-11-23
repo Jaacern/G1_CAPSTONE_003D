@@ -566,10 +566,19 @@ la invariante en el último punto de decisión confiable.
 | **F5** | Secreto JWT por defecto con *fallback silencioso* en config y compose | A02 / A05 | 🟠 Alto | ✅ Corregido |
 | **F6** | Dependencias con CVE: `python-jose 3.3.0 → 3.5.0`, `python-multipart 0.0.12 → 0.0.31` (DoS de parser — caso LangSec) | A06 | 🟡 Medio | ✅ Corregido |
 | **F7** | Tokens de sesión en `localStorage` (Flutter Web) | Mobile M9 | 🟡 Medio | 📋 Planificado |
-| **F8** | Rol `caregiver` puede recetar/editar/suspender medicación | A01 / API5 | 🟡 Medio | 📋 Por decisión de producto |
+| **F8** | Rol `caregiver` puede recetar/editar/suspender medicación | A01 / API5 | 🟡 Medio | ✅ Corregido: crear, editar y discontinuar medicamentos y tratamientos exige rol `doctor` habilitado |
+| **F9** | Las cuentas de demostración (clave `agecare123`, publicada en este README y en los `.sql`) existen en toda base nueva, incluida la de producción; una de ellas es personal (`is_staff`) y abre el panel de administración | A07 / A05 | 🔴 Crítico | ✅ Corregido con `AGECARE_ENV=production` (ver abajo) |
+| **F10** | Detrás de Cloudflare Tunnel el rate limiting veía siempre la IP de `cloudflared`: los límites eran globales (10 logins/min para toda la plataforma) y el registro de accesos guardaba la misma IP para todos | A04 / API4 | 🟠 Alto | ✅ Corregido con `RATE_LIMIT_TRUSTED_PROXIES` |
+| **F11** | El WebSocket del chat solo miraba la membresía: un médico con habilitación revocada, una cuenta desactivada o un paciente dado de baja seguían teniendo chat en tiempo real | A01 / API1 | 🟠 Alto | ✅ Corregido |
+| **F12** | Dos renovaciones simultáneas con el mismo refresh token rotaban las dos (carrera); una cuenta desactivada seguía renovando su sesión | A07 | 🟡 Medio | ✅ Corregido |
+| **F13** | Enumeración de correos por tiempo de respuesta del login (bcrypt solo si el correo existía) | A07 | 🟡 Medio | ✅ Corregido |
+| **F14** | Sin cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`) ni `no-store` en respuestas con datos de salud | A05 | 🟡 Medio | ✅ Corregido |
+| **F15** | `/docs`, `/openapi.json` y el cliente `/test` publicados también en producción; CORS `*` fijo en código | A05 | 🔵 Bajo | ✅ Configurable (`AGECARE_EXPOSE_DOCS`, `CORS_ALLOW_ORIGINS`) |
+| **F16** | El token del chat viaja en la URL del WebSocket (`?token=`) y puede quedar en logs de proxies | A02 | 🔵 Bajo | 📋 Planificado: enviarlo en el primer mensaje o en `Sec-WebSocket-Protocol` (requiere cambio en la app) |
+| **F17** | Un token de servicio de Cloudflare Access compilado en la app (`CF_ACCESS_CLIENT_SECRET`) no es secreto: cualquiera lo extrae del binario o del JS | A05 | 🔵 Bajo | 📋 Operativo: usar Access solo para entornos internos, no como control de la app pública |
 
 **Verificado y sin hallazgos** (defensa ya correcta): inyección SQL (parametrización
-+ listas blancas), IDOR/BOLA a nivel de objeto en los 19 routers, SSRF (las URLs
++ listas blancas), IDOR/BOLA a nivel de objeto en los routers HTTP, SSRF (las URLs
 salientes solo provienen de configuración, no de entrada del usuario), inyección de
 comandos y deserialización (ausentes), rotación y detección de reuso de refresh
 tokens, hashing de contraseñas (bcrypt) y de tokens (SHA-256), y la *no*

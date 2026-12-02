@@ -118,7 +118,14 @@ window.onload = function() {
 </html>"""
 
 
+from app.config import get_settings as _get_settings  # noqa: E402
+
+_cfg = _get_settings()
+
 app = FastAPI(
+    # En produccion /openapi.json no se publica salvo AGECARE_EXPOSE_DOCS=true:
+    # es el mapa completo de la API para quien la quiera atacar.
+    openapi_url="/openapi.json" if _cfg.expose_docs else None,
     title="AgeCare API",
     version="0.1.0",
     description=(
@@ -132,11 +139,11 @@ app = FastAPI(
 )
 
 # CORS: permite que un HTML/frontend en otro origen (otra máquina o puerto)
-# llame a la API desde el navegador. Abierto para desarrollo; en producción
-# se debe restringir allow_origins a los dominios reales del frontend.
+# llame a la API desde el navegador. '*' por defecto (desarrollo); en
+# producción CORS_ALLOW_ORIGINS lleva los dominios reales del frontend.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cfg.cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -146,6 +153,30 @@ app.add_middleware(
 # expediente de qué paciente y cuándo. Va como middleware para que cubra todas
 # las lecturas de paciente sin depender de que cada endpoint se acuerde.
 app.middleware("http")(middleware_de_accesos)
+
+
+# Cabeceras de seguridad en todas las respuestas (auditoria de cierre,
+# 2026-11). No habia ninguna. Se eligieron las que no pueden romper nada:
+#   - nosniff: el navegador no reinterpreta un archivo subido como HTML.
+#   - X-Frame-Options DENY: nadie embebe la app o el panel en un iframe
+#     ajeno para engañar al usuario (clickjacking).
+#   - Referrer-Policy no-referrer: los enlaces firmados (?t=, /uploads/...)
+#     no viajan en la cabecera Referer a otros sitios.
+#   - no-store en /api/v1: son datos de salud; ni el navegador ni un proxy
+#     intermedio deben guardar copia. Si el endpoint ya fijo su propia
+#     politica (los archivos usan private, max-age=300) se respeta.
+# No se agrega CSP a proposito: Flutter Web necesita evaluar codigo y una CSP
+# mal ajustada deja la app en blanco. HSTS lo pone Cloudflare en el borde.
+@app.middleware("http")
+async def _cabeceras_de_seguridad(request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith("/api/v1"):
+        h.setdefault("Cache-Control", "no-store")
+    return response
 
 # Rate limiting por IP (DevSecOps — hallazgos F3/F4 de la auditoria). El
 # limiter se adjunta al estado de la app y los endpoints sensibles lo aplican
@@ -165,6 +196,18 @@ async def _verificar_configuracion_segura() -> None:
     from app.config import ensure_secure_jwt_secret
 
     ensure_secure_jwt_secret()
+
+    # En produccion, avisar si quedaron cuentas con la clave publica de las
+    # semillas. No detiene el arranque: produccion.py ya les niega el acceso.
+    if _cfg.is_production:
+        try:
+            from app.db import engine
+            from app.produccion import avisar_cuentas_demo
+
+            async with engine.connect() as conn:
+                await avisar_cuentas_demo(conn)
+        except Exception as e:  # noqa: BLE001
+            print(f"[produccion] no se pudo revisar las cuentas demo: {e}")
 
 
 @app.exception_handler(RateLimitExceeded)
@@ -222,13 +265,19 @@ app.include_router(devices.router)
 
 @app.get("/", tags=["root"])
 async def root():
+    if not _cfg.expose_docs:
+        return {"service": "agecare-api"}
     return {"service": "agecare-api", "docs": "/docs", "test": "/test"}
 
 
 # ── Swagger UI personalizado con botón TEST ──────────────────────
-@app.get("/docs", include_in_schema=False)
-async def custom_swagger_ui():
-    return HTMLResponse(_custom_swagger_html())
+# /docs y el cliente /test son herramientas de desarrollo. En produccion no
+# se registran (salvo AGECARE_EXPOSE_DOCS=true): una ruta que no existe
+# responde 404 sin revelar nada.
+if _cfg.expose_docs:
+    @app.get("/docs", include_in_schema=False)
+    async def custom_swagger_ui():
+        return HTMLResponse(_custom_swagger_html())
 
 
 # ── Panel de administracion (personal de Alloxentric) ──
@@ -282,35 +331,36 @@ else:
 
 
 # ── Cliente de prueba: sirve el HTML y los assets desde /front ───
-@app.get("/test", include_in_schema=False)
-async def test_client():
-    """Sirve el cliente de prueba HTML (test.html) desde la carpeta front/."""
-    path = os.path.join(_FRONT_DIR, "test.html")
-    if os.path.exists(path):
-        return FileResponse(path, media_type="text/html")
-    return HTMLResponse("<h1>test.html no encontrado</h1><p>Asegúrate de que front/test.html existe.</p>", status_code=404)
+if _cfg.expose_docs:
+    @app.get("/test", include_in_schema=False)
+    async def test_client():
+        """Sirve el cliente de prueba HTML (test.html) desde la carpeta front/."""
+        path = os.path.join(_FRONT_DIR, "test.html")
+        if os.path.exists(path):
+            return FileResponse(path, media_type="text/html")
+        return HTMLResponse("<h1>test.html no encontrado</h1><p>Asegúrate de que front/test.html existe.</p>", status_code=404)
 
 
-@app.get("/test/Wireframe_Familiar_v1.html", include_in_schema=False)
-async def wireframe_familiar():
-    path = os.path.join(_FRONT_DIR, "Wireframe_Familiar_v1.html")
-    return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
+    @app.get("/test/Wireframe_Familiar_v1.html", include_in_schema=False)
+    async def wireframe_familiar():
+        path = os.path.join(_FRONT_DIR, "Wireframe_Familiar_v1.html")
+        return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
 
 
-@app.get("/test/Wireframe_Suite_v1.html", include_in_schema=False)
-async def wireframe_suite():
-    path = os.path.join(_FRONT_DIR, "Wireframe_Suite_v1.html")
-    return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
+    @app.get("/test/Wireframe_Suite_v1.html", include_in_schema=False)
+    async def wireframe_suite():
+        path = os.path.join(_FRONT_DIR, "Wireframe_Suite_v1.html")
+        return FileResponse(path, media_type="text/html") if os.path.exists(path) else HTMLResponse("Not found", 404)
 
 
-@app.get("/test/{filename:path}", include_in_schema=False)
-async def test_static(filename: str):
-    """Sirve assets estáticos del directorio front/ (imágenes, etc.)."""
-    # Protección básica: bloquea path traversal
-    safe = os.path.normpath(filename).lstrip("/")
-    if ".." in safe:
-        return HTMLResponse("Forbidden", status_code=403)
-    path = os.path.join(_FRONT_DIR, safe)
-    if os.path.exists(path) and os.path.isfile(path):
-        return FileResponse(path)
-    return HTMLResponse("Not found", status_code=404)
+    @app.get("/test/{filename:path}", include_in_schema=False)
+    async def test_static(filename: str):
+        """Sirve assets estáticos del directorio front/ (imágenes, etc.)."""
+        # Protección básica: bloquea path traversal
+        safe = os.path.normpath(filename).lstrip("/")
+        if ".." in safe:
+            return HTMLResponse("Forbidden", status_code=403)
+        path = os.path.join(_FRONT_DIR, safe)
+        if os.path.exists(path) and os.path.isfile(path):
+            return FileResponse(path)
+        return HTMLResponse("Not found", status_code=404)

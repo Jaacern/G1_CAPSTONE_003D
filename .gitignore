@@ -58,5 +58,5 @@ site*/
 # El JSON de la cuenta de servicio va en el .env del backend (ya ignorado).
 **/google-services.json
 **/GoogleService-Info.plist
-**/firebase-adminsdk*.json
+**/*firebase-adminsdk*.json
 **/serviceAccount*.json

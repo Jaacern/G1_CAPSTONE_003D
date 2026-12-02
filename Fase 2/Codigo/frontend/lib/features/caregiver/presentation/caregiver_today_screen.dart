@@ -97,8 +97,16 @@ class _ShiftCard extends StatelessWidget {
                         fontSize: 16,
                         color: status.color)),
               ),
-              Text(DateFormat('EEEE d MMM', 'es').format(DateTime.now()),
-                  style: const TextStyle(color: AppColors.textSecondary)),
+              // Flexible: un día largo ("miércoles 30 sept") desbordaba la
+              // fila en 320 dp junto al estado del turno.
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                    DateFormat('EEEE d MMM', 'es').format(DateTime.now()),
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: AppColors.textSecondary)),
+              ),
             ],
           ),
           const SizedBox(height: 14),

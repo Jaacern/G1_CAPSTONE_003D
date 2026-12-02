@@ -10,6 +10,7 @@ import '../../health/domain/models.dart' as health;
 import '../../medications/application/medications_providers.dart';
 import '../../medications/application/treatments_providers.dart';
 import '../../medications/domain/treatment.dart';
+import '../../medications/presentation/prescription_scan_screen.dart';
 import '../../patients/application/patients_providers.dart';
 import '../../patients/domain/models.dart';
 import '../../documents/presentation/patient_documents_view.dart';
@@ -720,6 +721,8 @@ class _TratamientosTab extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 12),
+        BotonEscanearReceta(patientId: patientId),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => _nuevaEspecialidad(context, ref, patientId),
           icon: const Icon(Icons.add_rounded),

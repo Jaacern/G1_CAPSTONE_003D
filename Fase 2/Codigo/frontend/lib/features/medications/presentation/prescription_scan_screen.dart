@@ -9,6 +9,8 @@ import '../../../core/network/upload_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/vista_previa_archivo.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/models.dart';
 import '../data/medications_repository.dart';
 import '../domain/models.dart';
 import '../domain/treatment.dart' show TreatmentItemDraft;
@@ -132,6 +134,16 @@ class _PrescriptionScanScreenState
     );
   }
 
+  /// Rol sobre este paciente; sin membresía conocida, el tipo de cuenta.
+  bool _esMedico() {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return false;
+    for (final m in user.memberships) {
+      if (m.patientId == widget.patientId) return m.role == RoleType.doctor;
+    }
+    return user.primaryRole == RoleType.doctor;
+  }
+
   @override
   void dispose() {
     for (final d in _drafts ?? const <_DraftEntry>[]) {
@@ -245,13 +257,22 @@ class _PrescriptionScanScreenState
                 ),
               ),
             const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: _saveAll,
-              icon: const Icon(Icons.assignment_rounded),
-              label: Text(_drafts!.length == 1
-                  ? 'Revisar 1 indicación en el tratamiento'
-                  : 'Revisar ${_drafts!.length} indicaciones en el tratamiento'),
-            ),
+            // Escanea cualquiera del círculo; llevarlo al plan solo el médico.
+            if (!_esMedico())
+              const AppCard(
+                child: Text(
+                    'El médico revisa y confirma estas indicaciones antes de '
+                    'que entren al plan de medicación.',
+                    style: TextStyle(color: AppColors.textSecondary)),
+              )
+            else
+              FilledButton.icon(
+                onPressed: _saveAll,
+                icon: const Icon(Icons.assignment_rounded),
+                label: Text(_drafts!.length == 1
+                    ? 'Revisar 1 indicación en el tratamiento'
+                    : 'Revisar ${_drafts!.length} indicaciones en el tratamiento'),
+              ),
           ],
         ],
       ),
@@ -386,6 +407,36 @@ class _DraftCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Acceso al escaneo de receta desde cada vista donde entra una receta:
+/// medicamentos, tratamientos del médico y el expediente de documentos.
+/// [compacto] deja solo el ícono, para filas angostas como la del buscador.
+class BotonEscanearReceta extends StatelessWidget {
+  const BotonEscanearReceta(
+      {super.key, required this.patientId, this.compacto = false});
+
+  final String patientId;
+  final bool compacto;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppConfig.hasPrescriptionScan) return const SizedBox.shrink();
+    void abrir() => context.push('/meds/scan?patient=$patientId');
+    if (compacto) {
+      return IconButton.filledTonal(
+        tooltip: 'Escanear receta',
+        onPressed: abrir,
+        icon: const Icon(Icons.document_scanner_rounded),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: abrir,
+      icon: const Icon(Icons.document_scanner_rounded),
+      label: const Text('Escanear receta'),
     );
   }
 }

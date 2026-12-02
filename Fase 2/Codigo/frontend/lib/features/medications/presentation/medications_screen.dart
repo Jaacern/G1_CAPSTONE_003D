@@ -15,6 +15,7 @@ import '../application/treatments_providers.dart';
 import '../domain/treatment.dart';
 import '../domain/models.dart';
 import 'dose_actions.dart';
+import 'prescription_scan_screen.dart';
 
 /// Quien puede crear, editar o discontinuar una indicacion. Solo el medico.
 ///
@@ -135,6 +136,10 @@ class MedicationsBody extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
+          // Cualquiera del círculo puede escanear la receta que trae de la
+          // consulta; pasarla al plan lo confirma el médico.
+          BotonEscanearReceta(patientId: patient.patientId),
+          const SizedBox(height: 12),
           _PlanDesdeTratamientos(
               patientId: patient.patientId, canManage: canManage),
         ],

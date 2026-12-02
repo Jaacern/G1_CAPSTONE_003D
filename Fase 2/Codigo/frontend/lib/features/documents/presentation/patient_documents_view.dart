@@ -10,6 +10,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/vista_previa_archivo.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/models.dart';
+import '../../medications/presentation/prescription_scan_screen.dart';
 import '../application/documents_providers.dart';
 import '../data/documents_repository.dart';
 import '../domain/models.dart';
@@ -77,10 +78,17 @@ class _PatientDocumentsViewState extends ConsumerState<PatientDocumentsView> {
             subtitle: 'Aquí quedan las recetas, exámenes, imágenes e '
                 'informes del adulto mayor.',
             action: puedeSubir
-                ? FilledButton.icon(
-                    onPressed: () => _subir(context),
-                    icon: const Icon(Icons.upload_file_rounded),
-                    label: const Text('Subir documento'),
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _subir(context),
+                        icon: const Icon(Icons.upload_file_rounded),
+                        label: const Text('Subir documento'),
+                      ),
+                      const SizedBox(height: 8),
+                      BotonEscanearReceta(patientId: widget.patientId),
+                    ],
                   )
                 : null,
           );
@@ -143,6 +151,9 @@ class _PatientDocumentsViewState extends ConsumerState<PatientDocumentsView> {
                           style: FilledButton.styleFrom(
                               minimumSize: const Size(48, 48)),
                         ),
+                        const SizedBox(width: 8),
+                        BotonEscanearReceta(
+                            patientId: widget.patientId, compacto: true),
                       ],
                     ],
                   ),

@@ -57,9 +57,9 @@ _SINONIMOS = {
 _RUIDO = re.compile(
     r"^\s*("
     r"paciente|rut|run|edad|fecha|dr\.?|dra\.?|medico|médico|doctor|doctora|"
-    r"indicaciones?|receta|prescripci|centro|hospital|clinica|clínica|"
-    r"consultorio|cesfam|ficha|previsi|fonasa|isapre|diagn|firma|timbre|"
-    r"direcci|telefono|teléfono|folio|n°|nro"
+    r"indicaci\w*|receta|prescripci\w*|centro|hospital|clinica|clínica|"
+    r"consultorio|cesfam|ficha|previsi\w*|fonasa|isapre|diagn\w*|firma|timbre|"
+    r"direcci\w*|telefono|teléfono|folio|n°|nro"
     r")\b",
     re.IGNORECASE,
 )
@@ -84,6 +84,21 @@ _PEGADAS = re.compile(r"(?<=[a-záéíóúñ])(cada|veces|c/)", re.I)
 # separa cuando lo que sigue es la frecuencia, para no partir un nombre que
 # lleva numero de verdad, como "Omega3" o "complejo B12".
 _PEGADO_NUM = re.compile(r"(?<=[a-záéíóúñ])(?=\d{1,2}\s*veces)", re.I)
+
+
+# Nemotron Parse devuelve Markdown: "**Paciente:** Elena", "**1. Losartan
+# 50 mg ...**", "_Rp._". Con los asteriscos delante ninguna linea empieza con
+# su palabra, asi que el encabezado pasaba como farmaco y llenaba el techo de
+# borradores antes de llegar a los de verdad. Se quitan las marcas de enfasis,
+# titulos, vinetas y celdas; el texto queda igual.
+_MARKDOWN = re.compile(r"\*\*|__|(?<!\w)_(?=\S)|(?<=\S)_(?!\w)|`")
+_MARKDOWN_INICIO = re.compile(r"^\s*(?:#{1,6}\s+|[-*+•]\s+|>\s*)")
+
+
+def _sin_markdown(linea: str) -> str:
+    linea = _MARKDOWN.sub("", linea)
+    linea = _MARKDOWN_INICIO.sub("", linea)
+    return linea.replace("|", " ").strip()
 
 
 def _despegar(linea: str) -> str:
@@ -250,12 +265,13 @@ def leer_receta(texto: str, *, maximo: int = 12) -> list[Borrador]:
 
     for cruda in texto.splitlines():
         cruda = cruda.strip()
-        if len(cruda) < 6 or _RUIDO.match(cruda):
+        limpia = _sin_markdown(cruda)
+        if len(limpia) < 6 or _RUIDO.match(limpia):
             continue
         # Se analiza la version despegada, pero origen guarda la linea tal
         # como la leyo el motor: es la que el medico compara con la foto, y
         # ahi conviene que se vea lo que el OCR entendio de verdad.
-        linea = _despegar(cruda)
+        linea = _despegar(limpia)
 
         nombre, sobra = _nombre_e_instrucciones(linea)
         if not nombre:

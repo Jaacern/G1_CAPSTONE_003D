@@ -183,6 +183,42 @@ def main():
           b is not None and b.name.lower() == "cadaverina",
           b.name if b else None)
 
+    print("Markdown de Nemotron Parse")
+    md = """**RECETA MÉDICA**
+
+**Paciente:** Elena Rosa Rosales Riquelme
+
+**Edad:** 81 años **Diagnóstico:** Hipertensión arterial, diabetes tipo 2
+
+**_Rp._**
+
+**1. Losartán 50 mg - 1 comprimido cada 12 horas**
+
+**2. Metformina 850 mg - 1 comprimido cada 12 horas**
+
+- Paracetamol 500 mg cada 8 horas
+
+**Indicaciones generales:** dieta baja en sal.
+
+**Dra. Carolina Soto**
+"""
+    rs = leer_receta(md)
+    nombres = [b.name.lower() for b in rs]
+    check("con asteriscos salen solo los farmacos",
+          nombres == ["losartán", "metformina", "paracetamol"], nombres)
+    check("y con su dosis y horarios",
+          rs and rs[0].dose == "50" and rs[0].schedule == ["08:00", "20:00"],
+          rs[0] if rs else None)
+    check("el nombre no arrastra asteriscos",
+          all("*" not in b.name for b in rs), nombres)
+
+    print("encabezados con la palabra completa")
+    for linea in ("Diagnóstico: diabetes tipo 2", "Previsión: FONASA B",
+                  "Dirección: Av. Providencia 1650",
+                  "Prescripción médica", "Indicación: reposo 3 dias"):
+        check(f"'{linea.split(':')[0]}' no se propone como farmaco",
+              leer_receta(linea) == [], leer_receta(linea))
+
     print()
     print(f"resultado: {ok} de {n}")
     # Codigo de salida para que el CI lo vea.

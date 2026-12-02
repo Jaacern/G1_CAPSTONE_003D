@@ -136,6 +136,29 @@ void main() {
     expect(tokens.refresh, 'new-refresh');
   });
 
+  test('varios 401 a la vez comparten una sola renovacion del token',
+      () async {
+    // El servidor rota el refresh de forma atomica: un segundo uso del mismo
+    // token se trata como reuso y cierra la sesion. Por eso la app no puede
+    // renovar dos veces en paralelo.
+    final tokens = _FakeTokenStorage()
+      ..access = 'old-access'
+      ..refresh = 'valid-refresh';
+    final adapter = _ScriptedAdapter();
+    final client = ApiClient(tokens,
+        dio: _dioWith(adapter), refreshDio: _dioWith(adapter));
+
+    final results = await Future.wait([
+      client.get<Map<String, dynamic>>('/patients/me'),
+      client.get<Map<String, dynamic>>('/patients/me'),
+      client.get<Map<String, dynamic>>('/patients/me'),
+    ]);
+
+    expect(adapter.paths.where((p) => p == '/auth/refresh').length, 1);
+    expect(results.map((r) => r['name']), everyElement('Elena'));
+    expect(tokens.refresh, 'new-refresh');
+  });
+
   test('si el refresh tambien falla, limpia la sesion y avisa', () async {
     final tokens = _FakeTokenStorage()
       ..access = 'old-access'

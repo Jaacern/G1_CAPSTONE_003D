@@ -41,6 +41,53 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
 
+    # --- Entorno de ejecucion (auditoria de cierre, 2026-11) ---
+    # 'development' por defecto, para que levantar el proyecto en una maquina
+    # nueva y correr las pruebas siga funcionando igual que antes. En la VM de
+    # Azure se define AGECARE_ENV=production en el .env, y eso enciende los
+    # controles que no tienen sentido en desarrollo:
+    #   - las cuentas de demostracion (clave publica en el repo) no inician
+    #     sesion ni usan sesiones ya abiertas (app/produccion.py);
+    #   - /docs, /openapi.json y el cliente /test dejan de publicarse, salvo
+    #     que AGECARE_EXPOSE_DOCS=true lo pida a proposito.
+    agecare_env: str = "development"
+    # Vacio = decide el entorno (si en desarrollo, no en produccion). Es texto
+    # y no bool a proposito: docker compose pasa la variable vacia cuando no
+    # esta en el .env, y un bool vacio haria fallar el arranque.
+    agecare_expose_docs: str = ""
+
+    # Origenes que el navegador deja llamar a la API. '*' en desarrollo. En
+    # produccion, la lista de dominios del frontend separada por comas. La API
+    # autentica con Bearer y no con cookies (allow_credentials=False), asi que
+    # '*' no expone sesiones, pero restringirlo reduce la superficie.
+    cors_allow_origins: str = "*"
+
+    # Redes desde las que se confia en la cabecera con la IP real del cliente
+    # (CF-Connecting-IP o X-Forwarded-For). Vacio = no se confia en ninguna y
+    # la IP es la de la conexion, que es lo correcto sin proxy. Detras de
+    # cloudflared hay que poner la red interna de Docker (p. ej.
+    # 172.16.0.0/12): si no, todas las peticiones llegan con la IP del
+    # contenedor del tunel y el rate limiting las cuenta como una sola persona.
+    rate_limit_trusted_proxies: str = ""
+
+    @property
+    def is_production(self) -> bool:
+        return self.agecare_env.strip().lower() in ("production", "produccion", "prod")
+
+    @property
+    def expose_docs(self) -> bool:
+        valor = self.agecare_expose_docs.strip().lower()
+        if valor in ("1", "true", "si", "sí", "yes", "on"):
+            return True
+        if valor in ("0", "false", "no", "off"):
+            return False
+        return not self.is_production
+
+    @property
+    def cors_origins(self) -> list[str]:
+        origenes = [o.strip() for o in self.cors_allow_origins.split(",") if o.strip()]
+        return origenes or ["*"]
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

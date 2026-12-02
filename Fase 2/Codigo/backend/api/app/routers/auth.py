@@ -22,6 +22,7 @@ from app.deps import CurrentUser, get_current_user, is_verified_doctor
 from app.email_provider import get_email
 from app.email_templates import correo_recuperacion, logo_inline
 from app.errors import ApiError
+from app.produccion import bloqueada_en_produccion, error_cuenta_demo
 from app.ratelimit import (
     LIMIT_INVITE_CODE,
     LIMIT_LOGIN,
@@ -43,6 +44,10 @@ from app.security import (
 router = APIRouter(prefix="/api/v1", tags=["auth"])
 
 _PASSWORD_RE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d).{8,}$")
+
+# Hash bcrypt de una clave aleatoria que nadie conoce. Solo sirve para que el
+# login gaste el mismo tiempo cuando el correo no existe (ver login).
+_HASH_SENUELO = hash_password(secrets.token_hex(16))
 
 
 # --------------------------------------------------------------------------
@@ -534,12 +539,24 @@ async def login(request: Request, payload: LoginIn, db: AsyncSession = Depends(g
         )
     ).mappings().first()
 
-    if user is None or not verify_password(payload.password, user["password_hash"]):
+    # Se verifica SIEMPRE un hash bcrypt, exista o no la cuenta. Antes, un
+    # correo inexistente respondia al instante y uno existente tardaba lo que
+    # tarda bcrypt (~0,2 s): midiendo el tiempo se podia saber que correos
+    # estan registrados, aunque el mensaje fuera el mismo (auditoria de
+    # cierre, 2026-11).
+    hash_a_verificar = user["password_hash"] if user is not None else _HASH_SENUELO
+    clave_correcta = verify_password(payload.password, hash_a_verificar)
+    if user is None or not clave_correcta:
         raise ApiError(
             status_code=401,
             code="INVALID_CREDENTIALS",
             message="Correo o contraseña incorrectos.",
         )
+
+    # Cuenta de demostracion con la clave publica del repo: en produccion no
+    # se le emiten tokens (app/produccion.py).
+    if bloqueada_en_produccion(user["password_hash"]):
+        raise error_cuenta_demo()
 
     memberships = await _load_memberships(db, str(user["id"]))
     access, refresh = await _issue_tokens(db, str(user["id"]))
@@ -587,9 +604,12 @@ async def refresh_token(request: Request, payload: RefreshIn, db: AsyncSession =
         await db.execute(
             text(
                 """
-                SELECT id, user_id, family_id, revoked_at, expires_at
-                FROM refresh_tokens
-                WHERE token_hash = :th
+                SELECT rt.id, rt.user_id, rt.family_id, rt.revoked_at,
+                       rt.expires_at, u.password_hash,
+                       (u.is_active AND u.deleted_at IS NULL) AS usuario_vigente
+                FROM refresh_tokens rt
+                JOIN users u ON u.id = rt.user_id
+                WHERE rt.token_hash = :th
                 """
             ),
             {"th": token_hash},
@@ -614,17 +634,48 @@ async def refresh_token(request: Request, payload: RefreshIn, db: AsyncSession =
         await db.commit()
         raise invalid
 
+    # Una cuenta desactivada o borrada no renueva su sesion. Antes el refresh
+    # seguia entregando tokens nuevos; no servian para la API (get_current_user
+    # los rechaza), pero mantenian viva una sesion que ya no deberia existir.
+    if not row["usuario_vigente"]:
+        raise invalid
+    if bloqueada_en_produccion(row["password_hash"]):
+        raise error_cuenta_demo()
+
     # Rotación: revoca el actual y emite uno nuevo en la misma familia.
-    await db.execute(
-        text(
-            """
-            UPDATE refresh_tokens
-            SET revoked_at = now(), revoked_reason = 'rotated'
-            WHERE id = :id
-            """
-        ),
-        {"id": row["id"]},
-    )
+    #
+    # El "AND revoked_at IS NULL" cierra una carrera: dos peticiones con el
+    # mismo refresh que llegan juntas pasaban las dos el chequeo de arriba y
+    # las dos rotaban, dejando dos sesiones vivas a partir de un solo token
+    # (justo lo que la deteccion de reuso existe para impedir). Ahora solo una
+    # gana la fila; la otra se trata como reuso y anula la familia.
+    rotado = (
+        await db.execute(
+            text(
+                """
+                UPDATE refresh_tokens
+                SET revoked_at = now(), revoked_reason = 'rotated'
+                WHERE id = :id AND revoked_at IS NULL
+                RETURNING id
+                """
+            ),
+            {"id": row["id"]},
+        )
+    ).first()
+    if rotado is None:
+        await db.rollback()
+        await db.execute(
+            text(
+                """
+                UPDATE refresh_tokens
+                SET revoked_at = now(), revoked_reason = 'reuse_detected'
+                WHERE family_id = :fid AND revoked_at IS NULL
+                """
+            ),
+            {"fid": row["family_id"]},
+        )
+        await db.commit()
+        raise invalid
     access, new_refresh = await _issue_tokens(
         db, str(row["user_id"]), family_id=str(row["family_id"])
     )
@@ -745,7 +796,7 @@ async def password_recovery(
         await db.execute(
             text(
                 """
-                SELECT id, full_name FROM users
+                SELECT id, full_name, password_hash FROM users
                 WHERE lower(email) = lower(:email)
                   AND is_active = true
                   AND deleted_at IS NULL
@@ -757,6 +808,16 @@ async def password_recovery(
 
     if fila is None:
         # No existe la cuenta: responde 202 igualmente (anti-enumeración).
+        return Response(status_code=status.HTTP_202_ACCEPTED)
+
+    # En produccion, una cuenta de demostracion no se recupera por correo.
+    # Sus direcciones (@agecare.cl) no son buzones del equipo: si ese dominio
+    # recibe correo, quien lo controle podria definir una clave nueva y
+    # desbloquear, entre otras, la cuenta de personal del panel. La clave de
+    # esas cuentas se cambia por el panel o en la base. Se responde 202 igual
+    # que siempre, para no revelar cuales son demo.
+    if bloqueada_en_produccion(fila["password_hash"]):
+        print("[produccion] recuperacion de clave ignorada para una cuenta demo")
         return Response(status_code=status.HTTP_202_ACCEPTED)
 
     minutos = await _parametro_int(db, "password_reset_expire_minutes", 30)

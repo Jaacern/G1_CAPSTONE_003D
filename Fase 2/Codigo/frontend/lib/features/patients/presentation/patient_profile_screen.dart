@@ -2073,13 +2073,19 @@ class _DataRow extends StatelessWidget {
   final String label;
   final String value;
 
+  // Etiqueta arriba y valor abajo. Con el valor en trailing, un domicilio o
+  // un nombre largo se comía el ancho y la etiqueta quedaba en una columna
+  // de una letra, leyéndose hacia abajo en el teléfono.
   @override
   Widget build(BuildContext context) => ListTile(
         leading: Icon(icon, color: AppColors.primary),
         title: Text(label,
             style:
                 const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-        trailing: Text(value,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        subtitle: Text(value,
+            style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary)),
       );
 }

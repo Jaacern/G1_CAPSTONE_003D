@@ -1,0 +1,77 @@
+# Publica la imagen del API en GitHub Packages (ghcr.io/jaacern/agecare-api).
+#
+# Es solo publicacion: el despliegue en Azure no la usa. La VM sigue
+# construyendo su propia imagen con deploy/azure/actualizar.sh
+# (docker compose up --build), asi que este workflow puede fallar o borrarse
+# sin tocar lo que esta corriendo.
+#
+# La misma imagen sirve a los tres servicios que hoy se construyen desde ./api
+# (api, mantenimiento y avisos); el docker-compose decide que corre cada uno.
+# Los secretos no van dentro: entran como variables al levantar el contenedor
+# y el .dockerignore deja fuera el .env.
+#
+# Etiquetas:
+#   sha-<commit>   una por cada subida, para poder volver a una version exacta
+#   <rama>         la ultima de cada rama (deploy-azure, main)
+#   latest         la ultima de deploy-azure, que es la que esta en produccion
+name: Imagen API
+
+on:
+  push:
+    branches: [deploy-azure, main]
+    paths:
+      - 'Fase 2/Codigo/backend/api/**'
+      - '.github/workflows/imagen-api.yml'
+  workflow_dispatch:
+
+# Leer el codigo y escribir en Packages; nada mas.
+permissions:
+  contents: read
+  packages: write
+
+# Si llegan dos subidas seguidas a la misma rama, solo importa la ultima.
+concurrency:
+  group: imagen-api-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGEN: ghcr.io/jaacern/agecare-api
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGEN }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/deploy-azure' }}
+          labels: |
+            org.opencontainers.image.title=AgeCare API
+            org.opencontainers.image.description=API de AgeCare (FastAPI, Python 3.12) con OCR de recetas
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: Fase 2/Codigo/backend/api
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Cache de capas en GitHub Actions: tesseract y las dependencias de
+          # pip casi nunca cambian, asi que las subidas siguientes son rapidas.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

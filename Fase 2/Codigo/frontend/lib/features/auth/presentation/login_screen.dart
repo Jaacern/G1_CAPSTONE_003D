@@ -337,10 +337,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           // Demo: datos simulados. Compilación de desarrollo
                           // contra el backend real: las mismas cuentas del
                           // seed. En release no sale nunca (kDebugMode).
-                          if (AppConfig.useMocks || kDebugMode) ...[
+                          if (AppConfig.useMocks ||
+                              kDebugMode ||
+                              AppConfig.showDemoAccounts) ...[
                             const SizedBox(height: 16),
                             _DemoBadge(
-                              real: !AppConfig.useMocks,
+                              // El administrador solo en desarrollo: en el
+                              // build de la presentación no hace falta.
+                              real: !AppConfig.useMocks && kDebugMode,
                               onSelect: (correo) => setState(() {
                                 _email.text = correo;
                                 _password.text =

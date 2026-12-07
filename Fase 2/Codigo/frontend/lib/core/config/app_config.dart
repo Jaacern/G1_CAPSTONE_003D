@@ -47,6 +47,14 @@ class AppConfig {
     defaultValue: true,
   );
 
+  /// true = el login muestra las cuentas demo por rol aunque sea un build de
+  /// release contra el backend real. Solo para el build de la presentación:
+  ///   --dart-define=SHOW_DEMO_ACCOUNTS=true
+  static const bool showDemoAccounts = bool.fromEnvironment(
+    'SHOW_DEMO_ACCOUNTS',
+    defaultValue: false,
+  );
+
   static const String appName = 'AgeCare';
   static const String apiVersion = '/api/v1';
 
